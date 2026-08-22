@@ -3,6 +3,8 @@
   "private": true,
   "packageManager": "pnpm@9.15.4",
   "scripts": {
+    "dev:web": "pnpm --filter @getbooking/customer-web dev",
+    "build:web": "pnpm --filter @getbooking/customer-web build",
     "format:check": "pnpm --filter @getbooking/api format:check",
     "lint": "pnpm --filter @getbooking/api lint",
     "typecheck": "pnpm --filter @getbooking/api typecheck",
