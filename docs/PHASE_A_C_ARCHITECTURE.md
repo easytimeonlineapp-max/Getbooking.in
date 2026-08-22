@@ -598,26 +598,31 @@ Settlement reports expose opening balance, bookings, commission/tax/fees, refund
 - **Availability scraping/DoS**: rate limits, bounded date/radius/duration queries, cached read models, query timeouts; hold creation requires authentication and stricter limits.
 - **Deletion/audit**: vendor/user deletion conflicting with finance retention; pseudonymize where lawful and retain required transactional records.
 
-## 12. Unresolved product/business decisions
+## 12. Approved Phase 1 product/business defaults
 
-These decisions block parts of implementation or migration finalization:
+These defaults unblock implementation. They remain configurable where noted and may be changed later through a reviewed ADR and migration rather than an implicit code change.
 
-1. Standard hold duration, extension rules, per-user hold limit, and whether offline bookings ever use holds.
-2. Accepted slot increments, minimum/maximum duration, booking horizon, lead time, grace period, and overnight operating rules.
-3. Which booking states consume inventory during cancellation/refund and whether a cancelled slot reopens immediately.
-4. Payment capture model (immediate vs authorize/capture), selected provider, retry policy, and handling captured-after-expiry payments.
-5. Cancellation/no-show policy structure, refund rounding, fees/taxes refunded, vendor cancellation penalties, and dispute authority.
-6. Platform vs vendor merchant-of-record model; GST/TDS invoicing and settlement tax treatment.
-7. Commission basis, gateway-fee bearer, settlement trigger, cadence, reserve/holdback, minimum payout, negative balance recovery, and maker-checker threshold.
-8. Offline booking payment states (unpaid/cash/paid externally), whether platform commission applies, and who may override price.
-9. Facility capacity model: Phase 1 assumes exclusive single-party occupancy. Are divisible courts, shared sessions, or capacity-based inventory needed?
-10. Multi-sport pricing precedence when one physical facility supports several sports; can sport setup alter duration/increment?
-11. Whether venue timezone may change after bookings exist and the operational migration policy if it does.
-12. Admin/support permissions, step-up/MFA requirements, impersonation policy, and audit retention.
-13. Venue approval granularity: whether facility, pricing, schedule, photos, or bank changes require reapproval/unpublication.
-14. Customer identity required for offline bookings, privacy/consent rules, contact visibility to vendors, and data retention/deletion.
-15. Coupon funding and allocation between platform/vendor, stacking and refund treatment.
-16. Settlement payout provider/bank verification workflow and response to bank-account changes or failed payouts.
+1. **Holds:** 7 minutes, server-authoritative, no extension in Phase 1, maximum two active holds per customer and one per facility/time request. Vendor offline bookings do not use holds; they claim inventory transactionally.
+2. **Slots:** 30-minute grid; facility-configurable minimum duration default 60 minutes and maximum 240 minutes; 90-day booking horizon; online lead time default 30 minutes. Overnight schedules are represented as two local-date intervals.
+3. **Inventory states:** active holds, blocks, `PAYMENT_PENDING`, `CONFIRMED`, `COMPLETED`, `NO_SHOW`, and `REFUND_PENDING` consume inventory. Cancellation releases inventory immediately after the cancellation transaction commits; refund completion is independent.
+4. **Payments:** Razorpay is the first adapter, with immediate capture for Phase 1. Network/provider retries use the same idempotency key. A capture received after hold expiry confirms only if inventory remains free under lock; otherwise it triggers a full automatic refund and operations alert.
+5. **Cancellation/refunds:** each venue selects a versioned platform-defined policy template. Default: full refundable booking components until 24 hours before start, 50% from 24 to 6 hours, and no refund inside 6 hours; gateway/platform fees are non-refundable except vendor/admin cancellation. Vendor cancellation returns the full customer-paid amount. Calculations use integer paise with deterministic half-up rounding at the final line level. Admin handles disputes with mandatory reason/audit.
+6. **Merchant and taxes:** treat the platform as marketplace/payment facilitator and the vendor as supplier of the sports facility for the initial design. Keep tax postings configurable and require qualified Indian tax/legal review before production; no code may hard-code final GST/TDS rates or invoice ownership.
+7. **Commission/settlement:** commission applies to pre-tax facility price after vendor-funded discounts; default 10% configurable per vendor/venue. Platform bears gateway fees for online payments initially. Eligibility is booking completion plus a 48-hour dispute buffer. Weekly settlements, INR 500 minimum payout, 5% rolling reserve for 14 days, negative balances carried forward. Manual adjustments and payouts above INR 50,000 require maker-checker approval.
+8. **Offline bookings:** states are `UNPAID`, `CASH_PAID`, or `PAID_EXTERNALLY`; no payment-provider order is created. Platform commission still accrues on offline bookings to support the venue operating platform. Owner/manager may override price with a required reason; receptionist may use configured prices/discount limits only.
+9. **Capacity:** every Phase 1 facility is exclusive single-party inventory. Divisible courts, classes, shared sessions, and capacity-based inventory are out of scope and require a new inventory model.
+10. **Multi-sport pricing:** facility base pricing applies unless a sport-specific rule matches; sport-specific beats facility-wide, then explicit dated override, then priority and newest effective version. Duration/increment remain facility-wide because the physical inventory is shared.
+11. **Timezone:** venue timezone is an IANA identifier and becomes immutable after the first hold/booking. A change requires an admin migration workflow that preserves existing UTC instants and explicitly rebuilds future schedules.
+12. **Admin security:** MFA/step-up is mandatory for KYC, bank, refund, settlement, role, and impersonation actions. Support impersonation is disabled in initial release. Audit retention is seven years for financial/admin security events, subject to legal confirmation.
+13. **Approval:** initial publication requires vendor, venue, facility, sport mapping, schedule, policy, and media approval. Material identity/location changes unpublish pending review; pricing/schedule changes are versioned and audited but do not require reapproval. Bank changes affect payout eligibility, not venue publication.
+14. **Offline customers/privacy:** name and phone are required for phone/WhatsApp bookings; name only is allowed for walk-ins with vendor confirmation. Vendors see only operational contact data for their bookings. Default retention is three years after the last booking, then pseudonymization except legally required financial records; consent and retention require legal review.
+15. **Coupons:** coupons do not stack in Phase 1. Funding source is explicit (`PLATFORM` or `VENDOR`) in the immutable snapshot. Refunds reverse the customer-paid portion and funded discount proportionally according to the cancellation policy; vendor payable never silently absorbs a platform-funded coupon.
+16. **Payouts:** implement a provider-neutral payout port; select the production provider after compliance review. Bank accounts require verified beneficiary status, encrypted/tokenized storage, step-up authentication, audit, and a 48-hour cooling period after change. Failed payouts remain retryable with the same settlement idempotency key and never create a second settlement.
+
+### Decisions intentionally deferred beyond Phase 1
+
+- Final Indian GST/TDS, invoicing, merchant-of-record, privacy-retention, and payout-provider conclusions require qualified legal/compliance review before production launch.
+- Capacity/shared-session inventory, split payments, loyalty, tournaments, coaching, and community features remain out of scope.
 
 ## 13. Recommended implementation sequence
 
