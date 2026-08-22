@@ -1,0 +1,13 @@
+{
+  "name": "getbooking",
+  "private": true,
+  "packageManager": "pnpm@9.15.4",
+  "scripts": {
+    "format:check": "pnpm --filter @getbooking/api format:check",
+    "lint": "pnpm --filter @getbooking/api lint",
+    "typecheck": "pnpm --filter @getbooking/api typecheck",
+    "test": "pnpm --filter @getbooking/api test",
+    "prisma:validate": "pnpm --filter @getbooking/api prisma:validate"
+  }
+}
+
