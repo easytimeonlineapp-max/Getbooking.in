@@ -1,0 +1,464 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PlatformRole {
+  CUSTOMER
+  ADMIN
+  SUPER_ADMIN
+  SUPPORT_AGENT
+}
+
+enum VendorRole {
+  OWNER
+  MANAGER
+  RECEPTIONIST
+  ACCOUNTANT
+}
+
+enum ApprovalStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum HoldStatus {
+  ACTIVE
+  CONVERTED
+  EXPIRED
+  RELEASED
+}
+
+enum BookingChannel {
+  CUSTOMER_WEB
+  CUSTOMER_APP
+  VENDOR_PHONE
+  VENDOR_WALK_IN
+  VENDOR_WHATSAPP
+  ADMIN
+}
+
+enum BookingStatus {
+  PAYMENT_PENDING
+  CONFIRMED
+  COMPLETED
+  EXPIRED
+  PAYMENT_FAILED
+  CANCELLED_BY_CUSTOMER
+  CANCELLED_BY_VENDOR
+  CANCELLED_BY_ADMIN
+  NO_SHOW
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  CANCELLED
+}
+
+enum RefundStatus {
+  REQUESTED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+}
+
+enum SettlementStatus {
+  DRAFT
+  APPROVED
+  PROCESSING
+  PAID
+  FAILED
+  CANCELLED
+}
+
+enum OverrideKind {
+  OPEN
+  CLOSED
+  PRICE_OVERRIDE
+}
+
+model User {
+  id            String             @id @default(uuid()) @db.Uuid
+  phoneE164     String             @unique @map("phone_e164")
+  email         String?            @unique
+  platformRoles PlatformRole[]     @default([CUSTOMER]) @map("platform_roles")
+  isActive      Boolean            @default(true) @map("is_active")
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  memberships   VendorMembership[]
+  bookings      Booking[]
+  holds         InventoryHold[]
+  sessions      RefreshSession[]
+
+  @@map("users")
+}
+
+model RefreshSession {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  tokenHash    String    @unique @map("token_hash")
+  familyId     String    @map("family_id") @db.Uuid
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(6)
+  replacedById String?   @map("replaced_by_id") @db.Uuid
+  user         User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, familyId])
+  @@index([expiresAt])
+  @@map("refresh_sessions")
+}
+
+model VendorOrganization {
+  id          String             @id @default(uuid()) @db.Uuid
+  legalName   String             @map("legal_name")
+  status      ApprovalStatus     @default(DRAFT)
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  memberships VendorMembership[]
+  venues      Venue[]
+  settlements Settlement[]
+
+  @@map("vendor_organizations")
+}
+
+model VendorMembership {
+  vendorId String             @map("vendor_id") @db.Uuid
+  userId   String             @map("user_id") @db.Uuid
+  role     VendorRole
+  active   Boolean            @default(true)
+  vendor   VendorOrganization @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  user     User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([vendorId, userId])
+  @@index([userId, active])
+  @@map("vendor_memberships")
+}
+
+model Sport {
+  id           String          @id @default(uuid()) @db.Uuid
+  code         String          @unique
+  name         String
+  active       Boolean         @default(true)
+  facilities   FacilitySport[]
+  holds        InventoryHold[]
+  bookings     Booking[]
+  pricingRules PricingRule[]
+
+  @@map("sports")
+}
+
+model Venue {
+  id          String             @id @default(uuid()) @db.Uuid
+  vendorId    String             @map("vendor_id") @db.Uuid
+  name        String
+  slug        String             @unique
+  timezone    String
+  latitude    Decimal            @db.Decimal(9, 6)
+  longitude   Decimal            @db.Decimal(9, 6)
+  status      ApprovalStatus     @default(DRAFT)
+  publishedAt DateTime?          @map("published_at") @db.Timestamptz(6)
+  vendor      VendorOrganization @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  facilities  Facility[]
+
+  @@index([vendorId, status])
+  @@map("venues")
+}
+
+model Facility {
+  id                      String                 @id @default(uuid()) @db.Uuid
+  venueId                 String                 @map("venue_id") @db.Uuid
+  name                    String
+  active                  Boolean                @default(true)
+  minimumDurationMinutes  Int                    @default(60) @map("minimum_duration_minutes")
+  maximumDurationMinutes  Int                    @default(240) @map("maximum_duration_minutes")
+  bookingIncrementMinutes Int                    @default(30) @map("booking_increment_minutes")
+  venue                   Venue                  @relation(fields: [venueId], references: [id], onDelete: Restrict)
+  sports                  FacilitySport[]
+  schedules               OperatingSchedule[]
+  overrides               AvailabilityOverride[]
+  blocks                  InventoryBlock[]
+  pricingRules            PricingRule[]
+  holds                   InventoryHold[]
+  bookings                Booking[]
+
+  @@unique([venueId, name])
+  @@index([venueId, active])
+  @@map("facilities")
+}
+
+model FacilitySport {
+  facilityId String   @map("facility_id") @db.Uuid
+  sportId    String   @map("sport_id") @db.Uuid
+  active     Boolean  @default(true)
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  sport      Sport    @relation(fields: [sportId], references: [id], onDelete: Restrict)
+
+  @@id([facilityId, sportId])
+  @@index([sportId, active, facilityId])
+  @@map("facility_sports")
+}
+
+model OperatingSchedule {
+  id            String    @id @default(uuid()) @db.Uuid
+  facilityId    String    @map("facility_id") @db.Uuid
+  weekday       Int
+  localStart    DateTime  @map("local_start") @db.Time(0)
+  localEnd      DateTime  @map("local_end") @db.Time(0)
+  effectiveFrom DateTime  @map("effective_from") @db.Date
+  effectiveTo   DateTime? @map("effective_to") @db.Date
+  facility      Facility  @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+
+  @@index([facilityId, weekday, effectiveFrom, effectiveTo])
+  @@map("operating_schedules")
+}
+
+model AvailabilityOverride {
+  id         String       @id @default(uuid()) @db.Uuid
+  facilityId String       @map("facility_id") @db.Uuid
+  startsAt   DateTime     @map("starts_at") @db.Timestamptz(6)
+  endsAt     DateTime     @map("ends_at") @db.Timestamptz(6)
+  kind       OverrideKind
+  reason     String?
+  facility   Facility     @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+
+  @@index([facilityId, startsAt, endsAt])
+  @@map("availability_overrides")
+}
+
+model PricingRule {
+  id          String    @id @default(uuid()) @db.Uuid
+  facilityId  String    @map("facility_id") @db.Uuid
+  sportId     String?   @map("sport_id") @db.Uuid
+  priority    Int
+  startsAt    DateTime  @map("starts_at") @db.Timestamptz(6)
+  endsAt      DateTime? @map("ends_at") @db.Timestamptz(6)
+  amountPaise BigInt    @map("amount_paise")
+  rule        Json
+  facility    Facility  @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+  sport       Sport?    @relation(fields: [sportId], references: [id], onDelete: Restrict)
+
+  @@index([facilityId, sportId, startsAt, endsAt, priority])
+  @@map("pricing_rules")
+}
+
+model InventoryHold {
+  id             String     @id @default(uuid()) @db.Uuid
+  facilityId     String     @map("facility_id") @db.Uuid
+  sportId        String     @map("sport_id") @db.Uuid
+  customerId     String     @map("customer_id") @db.Uuid
+  startsAt       DateTime   @map("starts_at") @db.Timestamptz(6)
+  endsAt         DateTime   @map("ends_at") @db.Timestamptz(6)
+  expiresAt      DateTime   @map("expires_at") @db.Timestamptz(6)
+  status         HoldStatus @default(ACTIVE)
+  idempotencyKey String     @map("idempotency_key")
+  quoteSnapshot  Json       @map("quote_snapshot")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  facility       Facility   @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+  sport          Sport      @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  customer       User       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  booking        Booking?
+
+  @@unique([customerId, idempotencyKey])
+  @@index([facilityId, startsAt, endsAt, status, expiresAt])
+  @@index([expiresAt, status])
+  @@map("inventory_holds")
+}
+
+model InventoryBlock {
+  id         String    @id @default(uuid()) @db.Uuid
+  facilityId String    @map("facility_id") @db.Uuid
+  startsAt   DateTime  @map("starts_at") @db.Timestamptz(6)
+  endsAt     DateTime  @map("ends_at") @db.Timestamptz(6)
+  reason     String
+  releasedAt DateTime? @map("released_at") @db.Timestamptz(6)
+  facility   Facility  @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+
+  @@index([facilityId, startsAt, endsAt])
+  @@map("inventory_blocks")
+}
+
+model Booking {
+  id              String                 @id @default(uuid()) @db.Uuid
+  publicCode      String                 @unique @map("public_code")
+  holdId          String?                @unique @map("hold_id") @db.Uuid
+  facilityId      String                 @map("facility_id") @db.Uuid
+  sportId         String                 @map("sport_id") @db.Uuid
+  customerId      String?                @map("customer_id") @db.Uuid
+  startsAt        DateTime               @map("starts_at") @db.Timestamptz(6)
+  endsAt          DateTime               @map("ends_at") @db.Timestamptz(6)
+  channel         BookingChannel
+  status          BookingStatus
+  contactSnapshot Json                   @map("contact_snapshot")
+  policySnapshot  Json                   @map("policy_snapshot")
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  hold            InventoryHold?         @relation(fields: [holdId], references: [id], onDelete: Restrict)
+  facility        Facility               @relation(fields: [facilityId], references: [id], onDelete: Restrict)
+  sport           Sport                  @relation(fields: [sportId], references: [id], onDelete: Restrict)
+  customer        User?                  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  price           BookingPriceSnapshot?
+  history         BookingStatusHistory[]
+  paymentOrders   PaymentOrder[]
+  ledgerEntries   LedgerEntry[]
+  settlementLines SettlementLine[]
+
+  @@index([facilityId, startsAt, endsAt, status])
+  @@index([customerId, createdAt])
+  @@map("bookings")
+}
+
+model BookingPriceSnapshot {
+  bookingId          String  @id @map("booking_id") @db.Uuid
+  currency           String  @default("INR")
+  basePaise          BigInt  @map("base_paise")
+  discountPaise      BigInt  @map("discount_paise")
+  feePaise           BigInt  @map("fee_paise")
+  taxPaise           BigInt  @map("tax_paise")
+  totalPaise         BigInt  @map("total_paise")
+  commissionPaise    BigInt  @map("commission_paise")
+  vendorPayablePaise BigInt  @map("vendor_payable_paise")
+  lineItems          Json    @map("line_items")
+  booking            Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@map("booking_price_snapshots")
+}
+
+model BookingStatusHistory {
+  id          BigInt         @id @default(autoincrement())
+  bookingId   String         @map("booking_id") @db.Uuid
+  fromStatus  BookingStatus? @map("from_status")
+  toStatus    BookingStatus  @map("to_status")
+  actorUserId String?        @map("actor_user_id") @db.Uuid
+  reason      String?
+  metadata    Json?
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  booking     Booking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId, createdAt])
+  @@map("booking_status_history")
+}
+
+model PaymentOrder {
+  id              String               @id @default(uuid()) @db.Uuid
+  bookingId       String               @map("booking_id") @db.Uuid
+  provider        String
+  providerOrderId String?              @map("provider_order_id")
+  idempotencyKey  String               @unique @map("idempotency_key")
+  amountPaise     BigInt               @map("amount_paise")
+  currency        String               @default("INR")
+  status          PaymentStatus        @default(CREATED)
+  booking         Booking              @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  transactions    PaymentTransaction[]
+  refunds         Refund[]
+  webhooks        WebhookEvent[]
+
+  @@unique([provider, providerOrderId])
+  @@index([bookingId, status])
+  @@map("payment_orders")
+}
+
+model PaymentTransaction {
+  id                String       @id @default(uuid()) @db.Uuid
+  paymentOrderId    String       @map("payment_order_id") @db.Uuid
+  providerPaymentId String       @map("provider_payment_id")
+  kind              String
+  amountPaise       BigInt       @map("amount_paise")
+  payload           Json
+  occurredAt        DateTime     @map("occurred_at") @db.Timestamptz(6)
+  paymentOrder      PaymentOrder @relation(fields: [paymentOrderId], references: [id], onDelete: Restrict)
+
+  @@unique([providerPaymentId, kind])
+  @@index([paymentOrderId, occurredAt])
+  @@map("payment_transactions")
+}
+
+model WebhookEvent {
+  id              String        @id @default(uuid()) @db.Uuid
+  provider        String
+  providerEventId String        @map("provider_event_id")
+  paymentOrderId  String?       @map("payment_order_id") @db.Uuid
+  eventType       String        @map("event_type")
+  payload         Json
+  receivedAt      DateTime      @default(now()) @map("received_at") @db.Timestamptz(6)
+  processedAt     DateTime?     @map("processed_at") @db.Timestamptz(6)
+  processingError String?       @map("processing_error")
+  paymentOrder    PaymentOrder? @relation(fields: [paymentOrderId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, providerEventId])
+  @@index([processedAt, receivedAt])
+  @@map("webhook_events")
+}
+
+model Refund {
+  id               String       @id @default(uuid()) @db.Uuid
+  paymentOrderId   String       @map("payment_order_id") @db.Uuid
+  idempotencyKey   String       @unique @map("idempotency_key")
+  providerRefundId String?      @map("provider_refund_id")
+  amountPaise      BigInt       @map("amount_paise")
+  status           RefundStatus @default(REQUESTED)
+  reason           String
+  paymentOrder     PaymentOrder @relation(fields: [paymentOrderId], references: [id], onDelete: Restrict)
+
+  @@unique([paymentOrderId, providerRefundId])
+  @@index([paymentOrderId, status])
+  @@map("refunds")
+}
+
+model LedgerEntry {
+  id            BigInt   @id @default(autoincrement())
+  bookingId     String?  @map("booking_id") @db.Uuid
+  accountCode   String   @map("account_code")
+  direction     String
+  amountPaise   BigInt   @map("amount_paise")
+  currency      String   @default("INR")
+  referenceType String   @map("reference_type")
+  referenceId   String   @map("reference_id")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  booking       Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@unique([referenceType, referenceId, accountCode, direction])
+  @@index([bookingId, createdAt])
+  @@map("ledger_entries")
+}
+
+model Settlement {
+  id                 String             @id @default(uuid()) @db.Uuid
+  vendorId           String             @map("vendor_id") @db.Uuid
+  periodStart        DateTime           @map("period_start") @db.Timestamptz(6)
+  periodEnd          DateTime           @map("period_end") @db.Timestamptz(6)
+  amountPaise        BigInt             @map("amount_paise")
+  status             SettlementStatus   @default(DRAFT)
+  providerTransferId String?            @unique @map("provider_transfer_id")
+  vendor             VendorOrganization @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  lines              SettlementLine[]
+
+  @@index([vendorId, status, periodEnd])
+  @@map("settlements")
+}
+
+model SettlementLine {
+  id           String     @id @default(uuid()) @db.Uuid
+  settlementId String     @map("settlement_id") @db.Uuid
+  bookingId    String     @map("booking_id") @db.Uuid
+  type         String
+  amountPaise  BigInt     @map("amount_paise")
+  settlement   Settlement @relation(fields: [settlementId], references: [id], onDelete: Restrict)
+  booking      Booking    @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, type])
+  @@index([settlementId])
+  @@map("settlement_lines")
+}
+
