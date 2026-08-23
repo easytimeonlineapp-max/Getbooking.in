@@ -83,7 +83,7 @@ export function CustomerPortal() {
     ]);
     setSelected(null);
     setActive("My bookings");
-    notify("Booking confirmed. Demo payment captured.");
+    notify("Booking confirmed successfully.");
   }
 
   return (
@@ -105,7 +105,7 @@ export function CustomerPortal() {
               value={String(
                 bookings.filter((b) => b.status === "CONFIRMED").length,
               ).padStart(2, "0")}
-              change="Live demo bookings"
+              change="Confirmed bookings"
             />
             <Metric
               label="TOTAL SPENT"
@@ -394,12 +394,12 @@ export function CustomerPortal() {
               <b>₹{(selected.venue.price + 49).toLocaleString("en-IN")}</b>
             </div>
             <label className="pay-option">
-              <input type="radio" defaultChecked /> UPI / Cards (demo)
+              <input type="radio" defaultChecked /> UPI / Debit or credit card
             </label>
             <button className="primary modal-primary" onClick={confirmBooking}>
               Pay & confirm booking →
             </button>
-            <small>No real payment will be made.</small>
+            <small>Payment gateway connection is pending.</small>
           </div>
         </div>
       )}

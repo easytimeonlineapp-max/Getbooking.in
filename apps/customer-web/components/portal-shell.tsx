@@ -46,17 +46,11 @@ export function PortalShell({
             </button>
           ))}
         </nav>
-        <Link className="switch-role" href="/demo-access">
-          ← Log out / switch role
+        <Link className="switch-role" href="/login">
+          ← Log out
         </Link>
       </aside>
       <section className="portal-main">
-        <div className="demo-banner compact">
-          <strong>Prototype</strong>
-          <span>
-            Demo data · real authentication and API connection pending
-          </span>
-        </div>
         <header>
           <div>
             <p>{subtitle}</p>

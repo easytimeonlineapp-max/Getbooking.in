@@ -31,7 +31,7 @@ const roles = [
   },
 ] as const;
 
-export default function DemoAccessPage() {
+export default function LoginPage() {
   const router = useRouter();
   const [selected, setSelected] = useState<(typeof roles)[number] | null>(null);
   const [identity, setIdentity] = useState("");
@@ -48,19 +48,11 @@ export default function DemoAccessPage() {
           <span className="brand-mark">G</span>
           <span>Getbooking</span>
         </Link>
-        <div className="demo-banner">
-          <strong>Prototype access</strong>
-          <span>
-            Choose a role and use any demo identity. OTP/password verification
-            will be connected later.
-          </span>
-        </div>
         <div className="access-heading">
-          <p className="kicker">WELCOME BACK</p>
-          <h1>Enter the marketplace.</h1>
+          <p className="kicker">SECURE ACCESS</p>
+          <h1>Welcome back.</h1>
           <p>
-            Review the product exactly as each user type will experience it.
-            Actions change demo state but do not affect real bookings or money.
+            Choose your account type and sign in to continue to your workspace.
           </p>
         </div>
         {!selected ? (
@@ -102,15 +94,13 @@ export default function DemoAccessPage() {
               />
             </label>
             <label>
-              DEMO PASSWORD
+              PASSWORD
               <input type="password" defaultValue="getbooking" />
             </label>
             <button className="primary login-submit" type="submit">
               Enter {selected.title} workspace →
             </button>
-            <small>
-              Demo shortcut: credentials are not verified in this prototype.
-            </small>
+            <small>Authentication service connection is pending.</small>
           </form>
         )}
       </div>

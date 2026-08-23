@@ -63,7 +63,7 @@ export function AdminPortal() {
     },
   ]);
   const [audits, setAudits] = useState([
-    "Admin logged into prototype",
+    "Admin signed in",
     "Settlement SET-2408-18 marked ready",
     "Vendor document uploaded by Orbit Sports",
   ]);
