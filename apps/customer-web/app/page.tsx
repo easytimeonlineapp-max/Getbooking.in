@@ -56,7 +56,7 @@ export default function HomePage() {
           <a href="#venues">Venues</a>
         </nav>
         <Link className="login" href="/demo-access">
-          Demo access
+          Log in
         </Link>
       </header>
 
