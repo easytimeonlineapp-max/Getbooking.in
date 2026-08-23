@@ -1,6 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  getBookings,
+  getProfile,
+  saveBookings,
+  saveProfile,
+} from "../lib/local-data";
 import { Metric, PortalShell } from "./portal-shell";
 
 const nav = [
@@ -48,16 +54,19 @@ type Booking = {
 
 export function CustomerPortal() {
   const [active, setActive] = useState<(typeof nav)[number]>("Overview");
-  const [bookings, setBookings] = useState<Booking[]>([
-    {
-      id: "GB-A8K21",
-      venue: "Velocity Sports Arena",
-      sport: "Box Cricket",
-      slot: "Today · 7:30 PM",
-      amount: 1200,
-      status: "CONFIRMED",
-    },
-  ]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  useEffect(() => {
+    setBookings(
+      getBookings().map((item) => ({
+        id: item.id,
+        venue: item.venue,
+        sport: item.sport,
+        slot: `${item.date} · ${item.time}`,
+        amount: item.amountPaise / 100,
+        status: item.status,
+      })),
+    );
+  }, []);
   const [selected, setSelected] = useState<{
     venue: (typeof venues)[number];
     slot: string;
@@ -70,15 +79,35 @@ export function CustomerPortal() {
 
   function confirmBooking() {
     if (!selected) return;
-    setBookings((current) => [
-      ...current,
+    const id = `GB-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    const nextBooking: Booking = {
+      id,
+      venue: selected.venue.name,
+      sport: selected.venue.sport,
+      slot: `Tomorrow · ${selected.slot}`,
+      amount: selected.venue.price,
+      status: "CONFIRMED",
+    };
+    setBookings((current) => [...current, nextBooking]);
+    const profile = getProfile();
+    saveBookings([
+      ...getBookings(),
       {
-        id: `GB-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
+        id,
         venue: selected.venue.name,
+        facilityId: "velocity-turf-a",
+        facility: "Turf A",
         sport: selected.venue.sport,
-        slot: `Tomorrow · ${selected.slot}`,
-        amount: selected.venue.price,
+        date: new Date(Date.now() + 86400000).toISOString().slice(0, 10),
+        time: selected.slot,
+        durationMinutes: 60,
+        amountPaise: selected.venue.price * 100,
+        customerName: profile.name || "Customer",
+        customerMobile: profile.mobile,
+        source: "ONLINE",
         status: "CONFIRMED",
+        paymentStatus: "PAID",
+        createdAt: new Date().toISOString(),
       },
     ]);
     setSelected(null);
@@ -269,13 +298,25 @@ export function CustomerPortal() {
                   <button
                     className="link-button"
                     onClick={() => {
-                      setBookings((current) =>
-                        current.map((b) =>
+                      setBookings((current) => {
+                        const next = current.map((b) =>
                           b.id === booking.id
                             ? { ...b, status: "CANCELLED" }
                             : b,
-                        ),
-                      );
+                        );
+                        saveBookings(
+                          getBookings().map((item) =>
+                            item.id === booking.id
+                              ? {
+                                  ...item,
+                                  status: "CANCELLED",
+                                  paymentStatus: "REFUND_PENDING",
+                                }
+                              : item,
+                          ),
+                        );
+                        return next as Booking[];
+                      });
                       notify("Booking cancelled; refund initiated.");
                     }}
                   >
@@ -326,22 +367,38 @@ export function CustomerPortal() {
             className="panel form-card"
             onSubmit={(e) => {
               e.preventDefault();
-              notify("Profile changes saved locally.");
+              const data = new FormData(e.currentTarget);
+              saveProfile({
+                name: String(data.get("name")),
+                mobile: String(data.get("mobile")),
+                email: String(data.get("email")),
+              });
+              notify("Profile changes saved.");
             }}
           >
             <p className="kicker">PERSONAL DETAILS</p>
             <h2>Your profile</h2>
             <label>
               FULL NAME
-              <input defaultValue="Aarav Mehta" />
+              <input
+                name="name"
+                defaultValue={getProfile().name || "Aarav Mehta"}
+              />
             </label>
             <label>
               MOBILE NUMBER
-              <input defaultValue="+91 98765 43210" />
+              <input
+                name="mobile"
+                defaultValue={getProfile().mobile || "+91 98765 43210"}
+              />
             </label>
             <label>
               EMAIL
-              <input type="email" defaultValue="aarav@example.com" />
+              <input
+                name="email"
+                type="email"
+                defaultValue={getProfile().email || "aarav@example.com"}
+              />
             </label>
             <label>
               HOME CITY

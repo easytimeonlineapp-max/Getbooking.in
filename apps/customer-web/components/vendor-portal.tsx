@@ -1,6 +1,14 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import {
+  Facility,
+  PricingRule,
+  getBookings,
+  getFacilities,
+  saveBookings,
+  saveFacilities,
+} from "../lib/local-data";
 import { Metric, PortalShell } from "./portal-shell";
 
 const nav = [
@@ -59,6 +67,10 @@ export function VendorPortal() {
   const [active, setActive] = useState<(typeof nav)[number]>("Overview");
   const [slots, setSlots] = useState(initialSlots);
   const [price, setPrice] = useState(1200);
+  const [facilities, setFacilities] = useState<Facility[]>(getFacilities);
+  const [selectedFacilityId, setSelectedFacilityId] =
+    useState("velocity-turf-a");
+  const [showFacilityForm, setShowFacilityForm] = useState(false);
   const [toast, setToast] = useState("");
   const notify = (message: string) => {
     setToast(message);
@@ -67,17 +79,110 @@ export function VendorPortal() {
   const booked = slots.filter(
     (s) => s.state === "ONLINE" || s.state === "OFFLINE",
   );
+  useEffect(() => setFacilities(getFacilities()), []);
+
+  function persistFacilities(next: Facility[], message: string) {
+    setFacilities(next);
+    saveFacilities(next);
+    notify(message);
+  }
+
+  function addFacility(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const name = String(data.get("name"));
+    const slotMinutes = Number(data.get("slotMinutes")) as 15 | 30 | 60;
+    const next: Facility = {
+      id: `facility-${Date.now()}`,
+      venue: "Velocity Sports Arena",
+      name,
+      sports: String(data.get("sports"))
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+      slotMinutes,
+      basePricePaise: Number(data.get("basePrice")) * 100,
+      rules: [],
+      active: true,
+    };
+    persistFacilities(
+      [...facilities, next],
+      `${name} added with ${slotMinutes}-minute slots.`,
+    );
+    setSelectedFacilityId(next.id);
+    setPrice(next.basePricePaise / 100);
+    setShowFacilityForm(false);
+    event.currentTarget.reset();
+  }
+
+  function savePricing(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const kind = String(data.get("ruleKind")) as "TIME" | "WEEKEND";
+    const adjustmentPercent = Number(data.get("adjustment"));
+    const rule: PricingRule = {
+      id: `rule-${Date.now()}`,
+      name: kind === "WEEKEND" ? "Saturday & Sunday" : "Peak time",
+      kind,
+      adjustmentPercent,
+      enabled: true,
+      ...(kind === "TIME"
+        ? {
+            startTime: String(data.get("startTime")),
+            endTime: String(data.get("endTime")),
+          }
+        : {}),
+    };
+    const next = facilities.map((facility) =>
+      facility.id !== selectedFacilityId
+        ? facility
+        : {
+            ...facility,
+            basePricePaise: price * 100,
+            rules: [...facility.rules, rule],
+          },
+    );
+    persistFacilities(next, "Base price and demand pricing rule saved.");
+  }
 
   function addOffline(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const time = String(data.get("time"));
     const customer = String(data.get("customer"));
+    const facility =
+      facilities.find((item) => item.id === String(data.get("facility"))) ??
+      facilities[0];
     setSlots((current) =>
       current.map((slot) =>
         slot.time === time ? { ...slot, customer, state: "OFFLINE" } : slot,
       ),
     );
+    if (facility) {
+      saveBookings([
+        ...getBookings(),
+        {
+          id: `GB-OFF-${Date.now().toString().slice(-5)}`,
+          venue: facility.venue,
+          facilityId: facility.id,
+          facility: facility.name,
+          sport: facility.sports[0] ?? "Sport",
+          date: String(data.get("date")),
+          time,
+          durationMinutes: facility.slotMinutes,
+          amountPaise: facility.basePricePaise,
+          customerName: customer,
+          customerMobile: String(data.get("mobile")),
+          source: "OFFLINE",
+          status: "CONFIRMED",
+          paymentStatus:
+            String(data.get("payment")) === "Pay at venue"
+              ? "PAY_AT_VENUE"
+              : "PAID",
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+    }
     setActive("Calendar");
     notify("Offline booking added to shared inventory.");
   }
@@ -204,14 +309,26 @@ export function VendorPortal() {
             </label>
             <label>
               MOBILE NUMBER
-              <input required placeholder="+91 98765 43210" />
+              <input name="mobile" required placeholder="+91 98765 43210" />
             </label>
             <label>
               FACILITY
-              <select>
-                <option>Turf A</option>
-                <option>Turf B</option>
+              <select name="facility">
+                {facilities.map((item) => (
+                  <option value={item.id} key={item.id}>
+                    {item.name} · {item.slotMinutes} min
+                  </option>
+                ))}
               </select>
+            </label>
+            <label>
+              BOOKING DATE
+              <input
+                name="date"
+                type="date"
+                required
+                defaultValue={new Date().toISOString().slice(0, 10)}
+              />
             </label>
             <label>
               AVAILABLE TIME
@@ -225,7 +342,7 @@ export function VendorPortal() {
             </label>
             <label>
               PAYMENT STATUS
-              <select>
+              <select name="payment">
                 <option>Pay at venue</option>
                 <option>Paid cash</option>
                 <option>Paid UPI</option>
@@ -249,72 +366,173 @@ export function VendorPortal() {
         </section>
       )}
       {active === "Inventory & pricing" && (
-        <section className="form-layout">
-          <article className="panel">
-            <p className="kicker">FACILITIES</p>
-            <h2>Venue inventory</h2>
-            <div className="facility-card">
-              <span className="role-mark">TA</span>
-              <div>
-                <strong>Turf A</strong>
-                <small>Box Cricket · Football</small>
+        <section>
+          <div className="form-layout">
+            <article className="panel">
+              <p className="kicker">FACILITIES</p>
+              <h2>Venue inventory</h2>
+              {facilities.map((facility) => (
+                <button
+                  className={`facility-card facility-select ${selectedFacilityId === facility.id ? "selected" : ""}`}
+                  key={facility.id}
+                  onClick={() => {
+                    setSelectedFacilityId(facility.id);
+                    setPrice(facility.basePricePaise / 100);
+                  }}
+                >
+                  <span className="role-mark">
+                    {facility.name.slice(0, 2).toUpperCase()}
+                  </span>
+                  <div>
+                    <strong>{facility.name}</strong>
+                    <small>
+                      {facility.sports.join(" · ")} · {facility.slotMinutes} min
+                    </small>
+                  </div>
+                  <b className="status confirmed">ACTIVE</b>
+                </button>
+              ))}
+              <button
+                className="wide-action"
+                onClick={() => setShowFacilityForm((value) => !value)}
+              >
+                + Add facility
+              </button>
+            </article>
+            <form className="panel form-card" onSubmit={savePricing}>
+              <p className="kicker">DYNAMIC PRICING</p>
+              <h2>Price by demand</h2>
+              <label>
+                FACILITY
+                <select
+                  value={selectedFacilityId}
+                  onChange={(e) => {
+                    setSelectedFacilityId(e.target.value);
+                    const selected = facilities.find(
+                      (item) => item.id === e.target.value,
+                    );
+                    if (selected) setPrice(selected.basePricePaise / 100);
+                  }}
+                >
+                  {facilities.map((item) => (
+                    <option value={item.id} key={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                BASE PRICE PER SLOT IN ₹
+                <input
+                  type="number"
+                  value={price}
+                  onChange={(e) => setPrice(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                PRICING RULE
+                <select name="ruleKind">
+                  <option value="TIME">Peak time</option>
+                  <option value="WEEKEND">Saturday & Sunday</option>
+                </select>
+              </label>
+              <div className="inline-fields">
+                <label>
+                  FROM
+                  <input name="startTime" type="time" defaultValue="18:00" />
+                </label>
+                <label>
+                  TO
+                  <input name="endTime" type="time" defaultValue="23:00" />
+                </label>
               </div>
-              <b className="status confirmed">ACTIVE</b>
-            </div>
-            <div className="facility-card">
-              <span className="role-mark">BC</span>
-              <div>
-                <strong>Badminton Court</strong>
-                <small>Badminton · Pickleball</small>
+              <label>
+                PRICE INCREASE %
+                <input
+                  name="adjustment"
+                  type="number"
+                  min="0"
+                  max="200"
+                  defaultValue="20"
+                />
+              </label>
+              <button className="dark" type="submit">
+                Save pricing rule
+              </button>
+              <div className="rule-list">
+                {facilities
+                  .find((item) => item.id === selectedFacilityId)
+                  ?.rules.map((rule) => (
+                    <div key={rule.id}>
+                      <span>
+                        <strong>{rule.name}</strong>
+                        <small>
+                          {rule.kind === "TIME"
+                            ? `${rule.startTime}–${rule.endTime}`
+                            : "All day Saturday & Sunday"}
+                        </small>
+                      </span>
+                      <b>+{rule.adjustmentPercent}%</b>
+                    </div>
+                  ))}
               </div>
-              <b className="status confirmed">ACTIVE</b>
-            </div>
-            <button
-              className="wide-action"
-              onClick={() => notify("New facility draft created.")}
+            </form>
+          </div>
+          {showFacilityForm && (
+            <form
+              className="panel form-card add-facility-form"
+              onSubmit={addFacility}
             >
-              + Add facility
-            </button>
-          </article>
-          <form
-            className="panel form-card"
-            onSubmit={(e) => {
-              e.preventDefault();
-              notify(`Price override saved at ₹${price}.`);
-            }}
-          >
-            <p className="kicker">PRICING OVERRIDE</p>
-            <h2>Update slot price</h2>
-            <label>
-              FACILITY
-              <select>
-                <option>Turf A</option>
-                <option>Badminton Court</option>
-              </select>
-            </label>
-            <label>
-              SPORT
-              <select>
-                <option>Box Cricket</option>
-                <option>Football</option>
-              </select>
-            </label>
-            <label>
-              PRICE IN ₹
-              <input
-                type="number"
-                value={price}
-                onChange={(e) => setPrice(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              EFFECTIVE DATE
-              <input type="date" defaultValue="2026-08-24" />
-            </label>
-            <button className="dark" type="submit">
-              Save price override
-            </button>
-          </form>
+              <div className="panel-head">
+                <div>
+                  <p className="kicker">NEW INVENTORY</p>
+                  <h2>Add facility</h2>
+                </div>
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => setShowFacilityForm(false)}
+                >
+                  Close
+                </button>
+              </div>
+              <div className="facility-form-grid">
+                <label>
+                  FACILITY NAME
+                  <input name="name" required placeholder="e.g. Turf B" />
+                </label>
+                <label>
+                  SUPPORTED SPORTS
+                  <input
+                    name="sports"
+                    required
+                    placeholder="Box Cricket, Football"
+                  />
+                </label>
+                <label>
+                  SLOT DURATION
+                  <select name="slotMinutes">
+                    <option value="15">15 minutes</option>
+                    <option value="30">30 minutes</option>
+                    <option value="60">60 minutes / hourly</option>
+                  </select>
+                </label>
+                <label>
+                  BASE PRICE PER SLOT ₹
+                  <input
+                    name="basePrice"
+                    type="number"
+                    min="1"
+                    required
+                    defaultValue="1200"
+                  />
+                </label>
+              </div>
+              <button className="dark" type="submit">
+                Add facility & generate inventory
+              </button>
+            </form>
+          )}
         </section>
       )}
       {active === "Settlements" && (
