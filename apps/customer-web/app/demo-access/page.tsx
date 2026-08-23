@@ -1,30 +1,46 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FormEvent, useState } from "react";
 
 const roles = [
   {
+    id: "customer",
     title: "Customer",
-    copy: "Browse venues, manage bookings and view payment or refund status.",
+    copy: "Find and book a game, manage bookings, payments and profile.",
     href: "/account",
-    label: "Continue as customer",
     mark: "CU",
+    hint: "98765 43210",
   },
   {
+    id: "vendor",
     title: "Venue partner",
-    copy: "See today’s calendar, add offline bookings and monitor revenue.",
+    copy: "Run live inventory, offline bookings, pricing and settlements.",
     href: "/vendor",
-    label: "Open vendor portal",
     mark: "VP",
+    hint: "partner@getbooking.in",
   },
   {
+    id: "admin",
     title: "Platform admin",
-    copy: "Review vendors, investigate bookings and supervise settlements.",
+    copy: "Operate approvals, refunds, settlements and audit controls.",
     href: "/admin",
-    label: "Open admin console",
     mark: "AD",
+    hint: "admin@getbooking.in",
   },
-];
+] as const;
 
-export default function DemoAccessPage() {
+export default function LoginPage() {
+  const router = useRouter();
+  const [selected, setSelected] = useState<(typeof roles)[number] | null>(null);
+  const [identity, setIdentity] = useState("");
+
+  function enter(event: FormEvent) {
+    event.preventDefault();
+    if (selected) router.push(selected.href);
+  }
+
   return (
     <main className="access-page">
       <div className="access-shell">
@@ -32,39 +48,61 @@ export default function DemoAccessPage() {
           <span className="brand-mark">G</span>
           <span>Getbooking</span>
         </Link>
-        <div className="demo-banner">
-          <strong>Development preview</strong>
-          <span>
-            OTP is temporarily skipped. These screens do not authenticate or
-            authorize a real user.
-          </span>
-        </div>
         <div className="access-heading">
-          <p className="kicker">CHOOSE A WORKSPACE</p>
-          <h1>
-            Preview each side
-            <br />
-            of the marketplace.
-          </h1>
+          <p className="kicker">SECURE ACCESS</p>
+          <h1>Welcome back.</h1>
           <p>
-            Use these role-specific entry points to review the product flow
-            while secure OTP, sessions and MFA are being built.
+            Choose your account type and sign in to continue to your workspace.
           </p>
         </div>
-        <div className="access-grid">
-          {roles.map((role) => (
-            <article key={role.title}>
-              <span className="role-mark">{role.mark}</span>
-              <h2>{role.title}</h2>
-              <p>{role.copy}</p>
-              <Link href={role.href}>{role.label} →</Link>
-            </article>
-          ))}
-        </div>
-        <p className="access-note">
-          Production access will replace this page with phone OTP for customers
-          and stronger authentication for vendor/admin roles.
-        </p>
+        {!selected ? (
+          <div className="access-grid">
+            {roles.map((role) => (
+              <button
+                className="role-card"
+                key={role.id}
+                onClick={() => {
+                  setSelected(role);
+                  setIdentity(role.hint);
+                }}
+              >
+                <span className="role-mark">{role.mark}</span>
+                <h2>{role.title}</h2>
+                <p>{role.copy}</p>
+                <b>Continue →</b>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <form className="demo-login" onSubmit={enter}>
+            <button
+              className="back-link"
+              type="button"
+              onClick={() => setSelected(null)}
+            >
+              ← Choose another role
+            </button>
+            <span className="role-mark">{selected.mark}</span>
+            <p className="kicker">{selected.title.toUpperCase()} ACCESS</p>
+            <h2>Sign in to continue</h2>
+            <label>
+              {selected.id === "customer" ? "MOBILE NUMBER" : "EMAIL ADDRESS"}
+              <input
+                required
+                value={identity}
+                onChange={(e) => setIdentity(e.target.value)}
+              />
+            </label>
+            <label>
+              PASSWORD
+              <input type="password" defaultValue="getbooking" />
+            </label>
+            <button className="primary login-submit" type="submit">
+              Enter {selected.title} workspace →
+            </button>
+            <small>Authentication service connection is pending.</small>
+          </form>
+        )}
       </div>
     </main>
   );

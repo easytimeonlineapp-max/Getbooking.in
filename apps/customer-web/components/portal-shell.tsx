@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -5,18 +7,24 @@ interface PortalShellProps {
   readonly role: string;
   readonly title: string;
   readonly subtitle: string;
-  readonly nav?: readonly string[];
+  readonly nav: readonly string[];
+  readonly active: string;
+  readonly onNavigate: (item: string) => void;
   readonly children: ReactNode;
   readonly accent?: "green" | "navy";
+  readonly userName: string;
 }
 
 export function PortalShell({
   role,
   title,
   subtitle,
-  nav = ["Overview", "Bookings", "Favourites", "Payments", "Profile"],
+  nav,
+  active,
+  onNavigate,
   children,
   accent = "green",
+  userName,
 }: PortalShellProps) {
   return (
     <main className={`portal ${accent}`}>
@@ -28,29 +36,33 @@ export function PortalShell({
         <div className="portal-role">{role}</div>
         <nav>
           {nav.map((item, index) => (
-            <a className={index === 0 ? "active" : ""} href="#" key={item}>
+            <button
+              className={active === item ? "active" : ""}
+              key={item}
+              onClick={() => onNavigate(item)}
+            >
               <span>{String(index + 1).padStart(2, "0")}</span>
               {item}
-            </a>
+            </button>
           ))}
         </nav>
-        <Link className="switch-role" href="/demo-access">
-          ← Switch demo role
+        <Link className="switch-role" href="/login">
+          ← Log out
         </Link>
       </aside>
       <section className="portal-main">
-        <div className="demo-banner compact">
-          <strong>Demo mode</strong>
-          <span>No real authentication or financial actions</span>
-        </div>
         <header>
           <div>
             <p>{subtitle}</p>
             <h1>{title}</h1>
           </div>
-          <button className="avatar-button" aria-label="Open profile">
-            GB
-          </button>
+          <div className="profile-chip">
+            <span>{userName.slice(0, 2).toUpperCase()}</span>
+            <div>
+              <strong>{userName}</strong>
+              <small>{role}</small>
+            </div>
+          </div>
         </header>
         {children}
       </section>
@@ -73,6 +85,22 @@ export function Metric({
       <strong>{value}</strong>
       <small>{change}</small>
     </article>
+  );
+}
+
+export function EmptyState({
+  title,
+  copy,
+}: {
+  readonly title: string;
+  readonly copy: string;
+}) {
+  return (
+    <div className="empty-state">
+      <b>◎</b>
+      <h3>{title}</h3>
+      <p>{copy}</p>
+    </div>
   );
 }
 

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const sports = [
   { name: "Box Cricket", mark: "CR", tone: "lime" },
@@ -19,6 +20,7 @@ const venues = [
     price: "₹1,200",
     slots: ["6:00 PM", "7:30 PM", "9:00 PM"],
     tone: "turf",
+    facilityId: "velocity-turf-a",
   },
   {
     name: "The Smash Club",
@@ -27,6 +29,7 @@ const venues = [
     price: "₹650",
     slots: ["5:30 PM", "7:00 PM", "8:30 PM"],
     tone: "court",
+    facilityId: "velocity-court-1",
   },
   {
     name: "Kickoff Ground",
@@ -35,10 +38,12 @@ const venues = [
     price: "₹1,500",
     slots: ["6:30 PM", "8:00 PM", "10:00 PM"],
     tone: "night",
+    facilityId: "kickoff-ground",
   },
 ];
 
 export default function HomePage() {
+  const router = useRouter();
   const [sport, setSport] = useState("Box Cricket");
   const [searched, setSearched] = useState(false);
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
@@ -55,8 +60,8 @@ export default function HomePage() {
           <a href="#how">How it works</a>
           <a href="#venues">Venues</a>
         </nav>
-        <Link className="login" href="/demo-access">
-          Demo access
+        <Link className="login" href="/login">
+          Log in
         </Link>
       </header>
 
@@ -214,7 +219,16 @@ export default function HomePage() {
                   <div className="slot-label">NEXT AVAILABLE</div>
                   <div className="slots">
                     {venue.slots.map((slot) => (
-                      <button key={slot}>{slot}</button>
+                      <button
+                        key={slot}
+                        onClick={() =>
+                          router.push(
+                            `/checkout?facility=${venue.facilityId}&venue=${encodeURIComponent(venue.name)}&sport=${encodeURIComponent(sport)}&date=${today}&time=${encodeURIComponent(slot)}`,
+                          )
+                        }
+                      >
+                        {slot}
+                      </button>
                     ))}
                   </div>
                   <div className="venue-foot">
@@ -222,7 +236,16 @@ export default function HomePage() {
                       from <strong>{venue.price}</strong>
                       <small> / hour</small>
                     </p>
-                    <button className="book">View slots →</button>
+                    <button
+                      className="book"
+                      onClick={() =>
+                        router.push(
+                          `/checkout?facility=${venue.facilityId}&venue=${encodeURIComponent(venue.name)}&sport=${encodeURIComponent(sport)}&date=${today}&time=${encodeURIComponent(venue.slots[0] ?? "18:00")}`,
+                        )
+                      }
+                    >
+                      Book a slot →
+                    </button>
                   </div>
                 </div>
               </article>
