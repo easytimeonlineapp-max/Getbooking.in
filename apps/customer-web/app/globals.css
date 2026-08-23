@@ -30,6 +30,421 @@ a {
 button {
   cursor: pointer;
 }
+.role-card {
+  text-align: left;
+  font: inherit;
+}
+.role-card b {
+  color: var(--green);
+  font-size: 12px;
+}
+.demo-login {
+  width: min(460px, 100%);
+  margin-top: 42px;
+  padding: 30px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 18px 45px rgba(28, 47, 41, 0.09);
+}
+.demo-login .role-mark {
+  margin: 22px 0;
+}
+.demo-login h2 {
+  margin: 8px 0 26px;
+  font-size: 30px;
+}
+.demo-login label,
+.form-card label,
+.filter-bar label {
+  display: block;
+  margin: 15px 0;
+  color: #74817d;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+}
+.demo-login input,
+.form-card input,
+.form-card select,
+.filter-bar input,
+.filter-bar select {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 12px 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  outline: none;
+}
+.demo-login input:focus,
+.form-card input:focus,
+.form-card select:focus {
+  border-color: var(--green);
+}
+.login-submit {
+  width: 100%;
+  min-height: 49px;
+  margin: 10px 0;
+}
+.demo-login > small {
+  display: block;
+  color: var(--muted);
+  text-align: center;
+}
+.back-link {
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  padding: 0;
+  font-weight: 800;
+}
+.portal aside nav button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #9fb1ac;
+  padding: 11px 10px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+}
+.portal aside nav button:hover,
+.portal aside nav button.active {
+  background: rgba(255, 255, 255, 0.09);
+  color: white;
+}
+.portal aside nav button span {
+  color: var(--lime);
+  font-size: 8px;
+}
+.profile-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.profile-chip > span {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--portal-accent);
+  color: white;
+  font-size: 11px;
+  font-weight: 900;
+}
+.profile-chip strong,
+.profile-chip small {
+  display: block;
+}
+.profile-chip strong {
+  font-size: 10px;
+}
+.profile-chip small {
+  margin-top: 2px;
+  color: #83908d;
+  font-size: 8px;
+}
+.toast {
+  position: fixed;
+  z-index: 30;
+  right: 24px;
+  top: 76px;
+  padding: 13px 16px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: white;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.2);
+  font-size: 11px;
+  font-weight: 750;
+}
+.panel-copy {
+  color: var(--muted);
+  line-height: 1.7;
+  font-size: 12px;
+}
+.wide-action {
+  width: 100%;
+  margin-top: 15px;
+  border: 0;
+  border-radius: 9px;
+  background: #eef4e6;
+  color: var(--green);
+  padding: 13px;
+  font-weight: 850;
+}
+.filter-bar {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+}
+.filter-bar label {
+  margin: 0;
+}
+.filter-bar button {
+  min-height: 42px;
+}
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.result-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+}
+.result-card > div:last-child {
+  padding: 17px;
+}
+.result-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 145px;
+  padding: 16px;
+  background: linear-gradient(145deg, #326d57, #122f28);
+  color: white;
+}
+.result-art > span {
+  font-size: 48px;
+  font-weight: 900;
+  opacity: 0.25;
+}
+.result-art > b {
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: white;
+  color: var(--green);
+  font-size: 10px;
+}
+.result-card h3 {
+  margin: 5px 0;
+}
+.result-card small {
+  color: var(--muted);
+}
+.slot-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 18px 0;
+}
+.slot-picker button {
+  border: 1px solid #bed0c5;
+  border-radius: 7px;
+  background: white;
+  color: var(--green);
+  padding: 7px 9px;
+  font-size: 9px;
+  font-weight: 800;
+}
+.slot-picker button:hover {
+  background: var(--green);
+  color: white;
+}
+.result-card footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 13px 0 0;
+  border-top: 1px solid #eee;
+  background: transparent;
+  color: var(--ink);
+}
+.result-card footer span {
+  color: var(--green);
+  font-size: 9px;
+}
+.table-panel {
+  overflow: hidden;
+}
+.data-list {
+  margin-top: 15px;
+}
+.data-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.5fr) 0.8fr 0.65fr auto auto;
+  gap: 15px;
+  align-items: center;
+  min-height: 76px;
+  padding: 12px 0;
+  border-top: 1px solid #e8ebe5;
+}
+.data-row span > strong,
+.data-row span > small {
+  display: block;
+}
+.data-row span > strong {
+  font-size: 11px;
+}
+.data-row span > small {
+  margin-top: 4px;
+  color: #84908c;
+  font-size: 8px;
+}
+.compact-row {
+  grid-template-columns: 1.5fr 0.8fr 0.8fr auto;
+}
+.approval-row {
+  grid-template-columns: 1.4fr 0.6fr 0.7fr auto minmax(150px, auto);
+}
+.row-actions {
+  display: flex !important;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.row-actions button {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  padding: 8px 10px;
+  font-size: 9px;
+  font-weight: 800;
+}
+.row-actions button.dark {
+  background: var(--portal-accent);
+}
+.form-layout {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 18px;
+}
+.form-card h2 {
+  margin-bottom: 22px;
+}
+.form-card .dark {
+  margin-top: 12px;
+}
+.choice-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.choice-list button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+  padding: 10px 12px;
+}
+.choice-list button.selected {
+  border-color: var(--green);
+  background: #eef5e6;
+  color: var(--green);
+}
+.modal-backdrop {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(8, 21, 18, 0.62);
+  backdrop-filter: blur(5px);
+}
+.booking-modal {
+  position: relative;
+  width: min(440px, 100%);
+  padding: 28px;
+  border-radius: 18px;
+  background: white;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+}
+.modal-close {
+  position: absolute;
+  right: 17px;
+  top: 14px;
+  border: 0;
+  background: transparent;
+  font-size: 24px;
+}
+.summary-box {
+  display: grid;
+  gap: 5px;
+  margin: 20px 0;
+  padding: 15px;
+  border-radius: 10px;
+  background: var(--cream);
+}
+.summary-box span {
+  color: var(--muted);
+  font-size: 10px;
+}
+.price-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  font-size: 11px;
+}
+.price-line.total {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.pay-option {
+  display: block;
+  margin: 18px 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 11px;
+}
+.modal-primary {
+  width: 100%;
+  min-height: 48px;
+}
+.booking-modal > small {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+  text-align: center;
+}
+.facility-card {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.facility-card strong,
+.facility-card small {
+  display: block;
+}
+.facility-card small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 9px;
+}
+.status.available {
+  background: #e9f3ff;
+  color: #2b5f83;
+}
+.status.cancelled,
+.status.rejected {
+  background: #fde8e5;
+  color: #9a4038;
+}
+.status.approved,
+.status.pending {
+  background: #edf5d8;
+  color: #45631e;
+}
 .shell {
   width: min(1180px, calc(100% - 40px));
   margin: auto;
@@ -1163,6 +1578,16 @@ footer small {
   .admin-grid {
     grid-template-columns: 1fr;
   }
+  .result-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .data-row,
+  .approval-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .row-actions {
+    justify-content: flex-start;
+  }
 }
 @media (max-width: 620px) {
   .shell {
@@ -1302,6 +1727,21 @@ footer small {
   }
   .schedule-row {
     grid-template-columns: 38px 12px 1fr auto;
+  }
+  .filter-bar,
+  .result-grid,
+  .form-layout {
+    grid-template-columns: 1fr;
+  }
+  .data-row,
+  .approval-row,
+  .compact-row {
+    grid-template-columns: 1fr;
+    gap: 7px;
+    padding: 16px 0;
+  }
+  .profile-chip div {
+    display: none;
   }
 }
 
