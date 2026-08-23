@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 
 const sports = [
   { name: "Box Cricket", mark: "CR", tone: "lime" },
@@ -54,7 +55,9 @@ export default function HomePage() {
           <a href="#how">How it works</a>
           <a href="#venues">Venues</a>
         </nav>
-        <button className="login">Log in</button>
+        <Link className="login" href="/demo-access">
+          Demo access
+        </Link>
       </header>
 
       <section className="hero" id="top">
